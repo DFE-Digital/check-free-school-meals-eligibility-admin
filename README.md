@@ -1,80 +1,48 @@
-Cypress Setup User Guide
-Introduction
-This guide will walk you through the steps required to install and run Cypress with TypeScript locally.
-Prerequisites
-Before you begin, ensure that you have the following installed:
+# Check Your Eligibility Admin
 
-Git Bash :
-Node.js (version 12 or higher) : https://nodejs.org/en/download/prebuilt-installer
-• npm (version 10 or higher ) - This is downloaded as part of Node.js
+This repository contains the Free School Meals (FSM) Admin portal.
 
-Check the Node.js is correctly installed by running the following commands
+## Prerequisites
 
-node -v
-npm -v
+- .NET 10 SDK to build and run the projects locally.
+- .NET 10 runtime on the target Azure App Service.
+- Node.js 20 or later for the school-search tests and Cypress.
 
-Setup Instructions
+### Local development setup
 
-1. Open Project in Visual Studio Code
-   Open your project repository in Visual Studio Code and navigate to the test folder.
+Configure the admin application's API and DfE Sign-in settings for your local environment. Use environment variables or local configuration for secrets; do not commit them. The application can also load secrets from Azure Key Vault when `FSM_ADMIN_KEY_VAULT_NAME` is configured.
 
-2. Install Cypress
-   Inside a Bash Terminal
+Run the application with:
 
-CD into the tests folder
-
-Install Cypress as a development dependency by running the following command in your terminal:
-npm install cypress@13.8.1 --save-dev
-
-Certain machines may struggle to install Cypress and receive a certificate error. This can be overcome by getting the
-portal URL for your VPN and adding it to this command:
-
-- HTTP_PROXY=https{url} npm i
-
-3. Configuring Environment envariables
-
-Inside the tests directory create a file named "Cypress.env.json" and input the following, Populating the relevant
-information. The OneGov email and password will need to be yours that you can create.
-
-```
-{
-    "AUTHORIZATION_HEADER": "",
-    "AUTH_USERNAME": "",
-    "AUTH_PASSWORD": "",
-    "ONEGOV_EMAIL": "",
-    "ONEGOV_PASSWORD": ""
-}
+```powershell
+dotnet run --project .\CheckYourEligibility.Admin\CheckYourEligibility.Admin.csproj --launch-profile https
 ```
 
-4. Open Cypress
-   Launch Cypress using the following command:
+The HTTPS profile uses `https://localhost:7228`. For the related Parent Portal, see the [FSM Parent local setup guide](https://dfedigital.atlassian.net/wiki/spaces/ECE/pages/6144294917); its configuration is specific to the parent application.
 
-- CYPRESS_BASE_URL={Test environment url} npx cypress open
-- Cypress UI will be launched. Run the tests via electron.
-- Click on "E2E Testing" to see all the tests available.
+## How to run tests
 
-5. Running Tests
-   You can run your Cypress tests in two ways:
-   Interactive Mode
-   To run tests in interactive mode, use:
-   CYPRESS_BASE_URL="https://localhost:7228/" npx cypress open
-   Headless Mode
-   To run tests in headless mode, use:
-   CYPRESS_BASE_URL={Test environment url} npx cypress run
+### Unit tests
 
-Cypress testing standards:
+```powershell
+dotnet test .\CheckYourEligibility.Admin.Tests\CheckYourEligibility.Admin.Tests.csproj
+node --test .\tests\schoolSearch.test.cjs
+```
 
-Our goal is to make sure that our tests are easy to read and sturdy, to help keep to these standards please:
+### Cypress testing
 
-1. Make sure that under no circumstances are the environmental variables committed to the repository.
-2. Make sure that test file names clearly express which areas are being tested.
-3. Name each test clearly so that anyone viewing/running them may understand what is currently being tested.
-4. When possible use built in Cypress features instead of creating unnecessary helper functions which will only abstract
-   from the
-   purpose of the test, when this is unavoidable please again make sure that the helper function is clearly named and
-   will allow a user to understand its purpose.
+Cypress integration and end-to-end tests require a running application. See the [Cypress setup guide](tests/README.md) for configuration and testing standards.
 
+### Playwright testing
 
+The local-only Playwright proof of concept requires the admin application, the Eligibility Checking Engine API and test credentials. See the [Playwright setup guide](CheckYourEligibility.Admin.Playwright.Tests/README.md).
 
+## Ways of working
 
+### Releasing code
 
+Submit pull requests to `main` with functioning code. Reviewers check that the automated tests pass and review the changes. Once approved, the author merges the pull request and deletes the branch.
+
+### Secrets
+
+Do not commit active secrets to this repository. If a secret is committed, notify the appropriate DfE contacts and follow DfE incident and remediation processes.

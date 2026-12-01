@@ -11,7 +11,7 @@ The test is restricted to loopback URLs and will refuse to run against deployed 
 
 ## Prerequisites
 
-- .NET 8 SDK
+- .NET 10 SDK
 - Chromium installed for Playwright
 - FSM Admin running locally using its HTTPS launch profile
 - Eligibility Checking Engine API running locally
@@ -30,7 +30,7 @@ dotnet build `
 Then install Chromium:
 
 ```powershell
-& .\CheckYourEligibility.Admin.Playwright.Tests\bin\Debug\net8.0\playwright.ps1 `
+& .\CheckYourEligibility.Admin.Playwright.Tests\bin\Debug\net10.0\playwright.ps1 `
     install chromium
 ```
 ## Configuration
