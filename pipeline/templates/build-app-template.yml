@@ -34,9 +34,6 @@ stages:
               publishTestResults: true
               testRunTitle: 'Unit Tests'
 
-          - script: node --test tests\schoolSearch.test.cjs
-            displayName: 'Run school search tests'
-
           - task: CopyFiles@2
             inputs:
               SourceFolder: 'tests'

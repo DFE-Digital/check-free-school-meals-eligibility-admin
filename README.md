@@ -26,7 +26,6 @@ The HTTPS profile uses `https://localhost:7228`. For the related Parent Portal, 
 
 ```powershell
 dotnet test .\CheckYourEligibility.Admin.Tests\CheckYourEligibility.Admin.Tests.csproj
-node --test .\tests\schoolSearch.test.cjs
 ```
 
 ### Cypress testing
