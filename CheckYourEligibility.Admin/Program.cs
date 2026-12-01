@@ -14,7 +14,6 @@ var builder = WebApplication.CreateBuilder(args);
 CultureInfo.DefaultThreadCurrentCulture = new CultureInfo("en-GB");
 CultureInfo.DefaultThreadCurrentUICulture = new CultureInfo("en-GB");
 
-builder.Services.AddApplicationInsightsTelemetry();
 if (Environment.GetEnvironmentVariable("FSM_ADMIN_KEY_VAULT_NAME") != null)
 {
     var keyVaultName = Environment.GetEnvironmentVariable("FSM_ADMIN_KEY_VAULT_NAME");
@@ -28,6 +27,15 @@ if (Environment.GetEnvironmentVariable("FSM_ADMIN_KEY_VAULT_NAME") != null)
             ReloadInterval = TimeSpan.FromSeconds(60 * 10)
         }
     );
+}
+
+var hasApplicationInsightsConnectionString =
+    !string.IsNullOrWhiteSpace(builder.Configuration["APPLICATIONINSIGHTS_CONNECTION_STRING"]) ||
+    !string.IsNullOrWhiteSpace(builder.Configuration["ApplicationInsights:ConnectionString"]);
+
+if (!builder.Environment.IsDevelopment() || hasApplicationInsightsConnectionString)
+{
+    builder.Services.AddApplicationInsightsTelemetry();
 }
 
 builder.Services.AddAutoMapper(cfg =>
