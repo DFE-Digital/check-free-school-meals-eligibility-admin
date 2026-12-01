@@ -24,7 +24,7 @@ namespace CheckYourEligibility.Admin.Tests.Usecases
         private SearchSchoolsUseCase _sut;
 
         [Test]
-        public void Execute_QueryLessThan3Characters_ThrowsArgumentExcpetion()
+        public async Task Execute_QueryLessThan3Characters_ThrowsArgumentExcpetion()
         {
             // Arrange
             var shortQuery = "ab";
@@ -32,7 +32,7 @@ namespace CheckYourEligibility.Admin.Tests.Usecases
             var organisationType = "la";
 
             // Act
-            var ex = Assert.ThrowsAsync<ArgumentException>(() => _sut.Execute(shortQuery, organisationNumber, organisationType));
+            var ex = await Assert.ThrowsAsync<ArgumentException>(() => _sut.Execute(shortQuery, organisationNumber, organisationType));
 
             //Assert
             Assert.That(ex.Message, Is.EqualTo("Query must be at least 3 characters long. (Parameter 'query')"));

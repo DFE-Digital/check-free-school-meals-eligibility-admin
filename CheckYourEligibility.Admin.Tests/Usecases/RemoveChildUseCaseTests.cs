@@ -92,7 +92,7 @@ public class RemoveChildUseCaseTests
     }
 
     [Test]
-    public void Execute_WhenInvalidIndex_ShouldThrowArgumentOutOfRangeException()
+    public async Task Execute_WhenInvalidIndex_ShouldThrowArgumentOutOfRangeException()
     {
         // Arrange
         var children = new Children
@@ -106,12 +106,12 @@ public class RemoveChildUseCaseTests
         var invalidIndex = children.ChildList.Count + 1;
 
         // Act & Assert
-        Assert.ThrowsAsync<RemoveChildValidationException>(async () =>
+        await Assert.ThrowsAsync<RemoveChildValidationException>(async () =>
             await _sut.Execute(children, invalidIndex));
     }
 
     [Test]
-    public void Execute_WhenNegativeIndex_ShouldThrowArgumentOutOfRangeException()
+    public async Task Execute_WhenNegativeIndex_ShouldThrowArgumentOutOfRangeException()
     {
         // Arrange
         var children = new Children
@@ -124,12 +124,12 @@ public class RemoveChildUseCaseTests
         var invalidIndex = -1;
 
         // Act & Assert
-        Assert.ThrowsAsync<RemoveChildValidationException>(async () =>
+        await Assert.ThrowsAsync<RemoveChildValidationException>(async () =>
             await _sut.Execute(children, invalidIndex));
     }
 
     [Test]
-    public void Execute_WhenEmptyChildList_ShouldThrowArgumentOutOfRangeException()
+    public async Task Execute_WhenEmptyChildList_ShouldThrowArgumentOutOfRangeException()
     {
         // Arrange
         var children = new Children
@@ -139,7 +139,7 @@ public class RemoveChildUseCaseTests
         var indexToRemove = 0;
 
         // Act & Assert
-        Assert.ThrowsAsync<RemoveChildValidationException>(async () =>
+        await Assert.ThrowsAsync<RemoveChildValidationException>(async () =>
             await _sut.Execute(children, indexToRemove));
     }
 }
