@@ -5,6 +5,7 @@
 @{
     var parentName = Model.ParentName;
     ViewData["Title"] = parentName;
+    ViewData["PageTitle"] = parentName;
     var orgType = TempData["organisationType"] as OrganisationCategory?;
     var errorMessage = TempData["ErrorMessage"] as string;
     var decisionErrorMessage = TempData["DecisionErrorMessage"] as string;
@@ -12,6 +13,9 @@
     {
         ViewData["Title"] = $"Error: {parentName}";
     }
+
+    var firstDecisionId = ViewBag.IsExpandedFSMEnabled ? "Decision-ApproveExpanded" : "Decision-Approve";
+
 }
 
 <div class="govuk-grid-column-full">
@@ -60,7 +64,7 @@
                 <div class="govuk-error-summary__body">
                     <ul class="govuk-list govuk-error-summary__list">
                         <li>
-                            <a href="#Decision">
+                            <a href="#@firstDecisionId">
                                 @decisionErrorMessage
                             </a>
                         </li>
@@ -72,7 +76,7 @@
 
     <div class="moj-page-header-actions">
         <div class="moj-page-header-actions__title">
-            <h1 class="govuk-heading-l">@ViewData["Title"]</h1>
+            <h1 class="govuk-heading-l">@ViewData["PageTitle"]</h1>
         </div>
 
         <div class="moj-page-header-actions__actions">
@@ -145,7 +149,7 @@
 
             <div class="govuk-form-group @(string.IsNullOrEmpty(decisionErrorMessage) ? "" : "govuk-form-group--error")">
                 <fieldset id="Decision" class="govuk-fieldset" role="group" aria-describedby="Decision-hint @(string.IsNullOrEmpty(decisionErrorMessage) ? "" : "Decision-error")">
-                   
+
                     <legend class="govuk-fieldset__legend govuk-fieldset__legend--m">
                         Record a decision
                     </legend>
@@ -153,7 +157,7 @@
                     <div id="Decision" class="govuk-hint">
                         View the supporting evidence before making a decision.
                     </div>
-                     @if (!string.IsNullOrEmpty(decisionErrorMessage))
+                    @if (!string.IsNullOrEmpty(decisionErrorMessage))
                     {
                         <p id="Decision-error" class="govuk-error-message">
                             <span class="govuk-visually-hidden">Error:</span>
