@@ -455,6 +455,7 @@ public class ApplicationController : BaseController
         TempData["DecisionErrorMessage"] = "Select a decision";
         var response = await _adminGateway.GetApplication(request.Id);
         var expanded = await IsExpandedFSMEnabled();
+        if (!CheckAccess(response)) return new ContentResult { StatusCode = StatusCodes.Status403Forbidden };
         return View("ApplicationDetailLa", GetViewData(response));
     }
 

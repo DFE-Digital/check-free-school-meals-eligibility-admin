@@ -8,7 +8,10 @@
     var orgType = TempData["organisationType"] as OrganisationCategory?;
     var errorMessage = TempData["ErrorMessage"] as string;
     var decisionErrorMessage = TempData["DecisionErrorMessage"] as string;
-
+    if (!string.IsNullOrEmpty(decisionErrorMessage))
+    {
+        ViewData["Title"] = $"Error: {parentName}";
+    }
 }
 
 <div class="govuk-grid-column-full">
@@ -142,13 +145,7 @@
 
             <div class="govuk-form-group @(string.IsNullOrEmpty(decisionErrorMessage) ? "" : "govuk-form-group--error")">
                 <fieldset id="Decision" class="govuk-fieldset" role="group" aria-describedby="Decision-hint @(string.IsNullOrEmpty(decisionErrorMessage) ? "" : "Decision-error")">
-                    @if (!string.IsNullOrEmpty(decisionErrorMessage))
-                    {
-                        <p id="Decision-error" class="govuk-error-message">
-                            <span class="govuk-visually-hidden">Error:</span>
-                            @decisionErrorMessage
-                        </p>
-                    }
+                   
                     <legend class="govuk-fieldset__legend govuk-fieldset__legend--m">
                         Record a decision
                     </legend>
@@ -156,7 +153,13 @@
                     <div id="Decision" class="govuk-hint">
                         View the supporting evidence before making a decision.
                     </div>
-
+                     @if (!string.IsNullOrEmpty(decisionErrorMessage))
+                    {
+                        <p id="Decision-error" class="govuk-error-message">
+                            <span class="govuk-visually-hidden">Error:</span>
+                            @decisionErrorMessage
+                        </p>
+                    }
                     <div class="govuk-radios" data-module="govuk-radios">
                         @if (ViewBag.IsExpandedFSMEnabled)
                         {
