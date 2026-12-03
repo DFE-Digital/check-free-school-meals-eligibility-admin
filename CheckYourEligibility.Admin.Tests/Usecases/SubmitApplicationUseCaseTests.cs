@@ -101,7 +101,7 @@ public class SubmitApplicationUseCaseTests
     }
 
     [Test]
-    public void Execute_Should_Handle_Error_When_Service_Throws()
+    public async Task Execute_Should_Handle_Error_When_Service_Throws()
     {
         // Arrange
         var request = CreateTestApplication();
@@ -113,7 +113,7 @@ public class SubmitApplicationUseCaseTests
             .Callback<ApplicationRequest>(r => throw new Exception("Service error"));
 
         // Act & Assert
-        var exception = Assert.ThrowsAsync<Exception>(async () =>
+        var exception = await Assert.ThrowsAsync<Exception>(async () =>
             await _sut.Execute(request, userId, establishment));
 
         exception.Message.Should().Be("Service error");
@@ -124,7 +124,7 @@ public class SubmitApplicationUseCaseTests
     }
 
     [Test]
-    public void Execute_Should_Throw_FormatException_When_Establishment_Is_Not_Numeric()
+    public async Task Execute_Should_Throw_FormatException_When_Establishment_Is_Not_Numeric()
     {
         // Arrange
         var request = CreateTestApplication();
@@ -132,7 +132,7 @@ public class SubmitApplicationUseCaseTests
         var establishment = "invalid-id";
 
 
-        var exception = Assert.ThrowsAsync<FormatException>(async () =>
+        var exception = await Assert.ThrowsAsync<FormatException>(async () =>
             await _sut.Execute(request, userId, establishment));
 
 

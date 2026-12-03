@@ -525,7 +525,7 @@ public class CheckControllerTests : TestBase
             .ThrowsAsync(new ArgumentOutOfRangeException());
 
         // Act & Assert
-        var exception = Assert.ThrowsAsync<ArgumentOutOfRangeException>(
+        var exception = await Assert.ThrowsAsync<ArgumentOutOfRangeException>(
             async () => await _sut.Remove_Child(request, invalidIndex));
 
         // Additional assertions if needed
