@@ -454,7 +454,12 @@ public class ApplicationController : BaseController
             case "ApproveExpanded": return RedirectToAction("ApproveConfirmation", new { request.Id, tier = "expanded" });
             case "ApproveTargeted": return RedirectToAction("ApproveConfirmation", new { request.Id, tier = "targeted" });
         }
-        throw new InvalidOperationException($"Invalid decision value: {request.Decision}");
+        TempData["DecisionErrorMessage"] = "Select a decision";
+        var response = await _adminGateway.GetApplication(request.Id);
+        if (response == null) return NotFound();
+        var expanded = await IsExpandedFSMEnabled();
+        if (!CheckAccess(response)) return new ContentResult { StatusCode = StatusCodes.Status403Forbidden };
+        return View("ApplicationDetailLa", GetViewData(response));
     }
 
 
