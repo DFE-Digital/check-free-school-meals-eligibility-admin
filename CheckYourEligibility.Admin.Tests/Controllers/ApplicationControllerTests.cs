@@ -1218,4 +1218,91 @@ public class ApplicationControllerTests : TestBase
         redirect.ActionName.Should().BeEquivalentTo("ApplicationDeclined");
         _sendNotificationUseCaseMock.Verify(x => x.Execute(It.IsAny<NotificationRequest>()), Times.Never);
     }
+
+    [Test]
+    public async Task ApplicationDecision_WithNoDecision_ShouldReturnApplicationDetailLaViewAndSetErrorMessage()
+    {
+        // Arrange
+        _sut.TempData = _tempData;
+
+        var request = new ApplicationDecision
+        {
+            Id = "test-id",
+            Decision = string.Empty
+        };
+
+        var response = _fixture.Create<ApplicationItemResponse>();
+        response.Data.ChildDateOfBirth = "2007-08-14";
+        response.Data.ParentDateOfBirth = "2007-08-14";
+        var claims = DfeSignInExtensions.GetDfeClaims(_httpContext.Object.User.Claims);
+        response.Data.Establishment.Id = Convert.ToInt32(claims.Organisation.Urn);
+
+        _adminGatewayMock
+            .Setup(x => x.GetApplication(request.Id))
+            .ReturnsAsync(response);
+
+        // Act
+        var result = await _sut.ApplicationDecision(request);
+
+        // Assert
+        result.Should().BeOfType<ViewResult>();
+
+        _sut.TempData["DecisionErrorMessage"]
+            .Should().Be("Select a decision");
+
+        var viewResult = result as ViewResult;
+        viewResult.ViewName.Should().Be("ApplicationDetailLa");
+    }
+
+    [Test]
+    public async Task ApplicationDecision_WithNoDecisionAndApplicationNotFound_ShouldReturnNotFound()
+    {
+        // Arrange
+        _sut.TempData = _tempData;
+
+        var request = new ApplicationDecision
+        {
+            Id = "test-id",
+            Decision = string.Empty
+        };
+
+        _adminGatewayMock
+            .Setup(x => x.GetApplication(request.Id))
+            .ReturnsAsync((ApplicationItemResponse)null);
+
+        // Act
+        var result = await _sut.ApplicationDecision(request);
+
+        // Assert
+        result.Should().BeOfType<NotFoundResult>();
+    }
+
+    [Test]
+    public async Task ApplicationDecision_WithNoDecisionAndNoAccess_ShouldReturnForbidden()
+    {
+        // Arrange
+        _sut.TempData = _tempData;
+
+        var request = new ApplicationDecision
+        {
+            Id = "test-id",
+            Decision = string.Empty
+        };
+
+        var response = _fixture.Create<ApplicationItemResponse>();
+        response.Data.Establishment.Id = -99;
+
+        _adminGatewayMock
+            .Setup(x => x.GetApplication(request.Id))
+            .ReturnsAsync(response);
+
+        // Act
+        var result = await _sut.ApplicationDecision(request);
+
+        // Assert
+        result.Should()
+            .BeOfType<ContentResult>()
+            .Which.StatusCode.Should()
+            .Be(StatusCodes.Status403Forbidden);
+    }
 }
