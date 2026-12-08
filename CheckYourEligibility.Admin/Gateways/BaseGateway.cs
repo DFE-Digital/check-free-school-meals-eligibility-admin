@@ -6,7 +6,6 @@ using CheckYourEligibility.Admin.Boundary.Requests;
 using CheckYourEligibility.Admin.Boundary.Responses;
 using CheckYourEligibility.Admin.Domain.DfeSignIn;
 using CheckYourEligibility.Admin.Infrastructure;
-using Microsoft.ApplicationInsights;
 using Newtonsoft.Json;
 
 namespace CheckYourEligibility.Admin.Gateways;
@@ -18,7 +17,6 @@ public class BaseGateway
     protected readonly IHttpContextAccessor _httpContextAccessor;
     protected readonly HttpClient _httpClient;
     private readonly ILogger _logger;
-    private readonly TelemetryClient _telemetry;
 
     private DateTime _expiry;
 
@@ -26,7 +24,6 @@ public class BaseGateway
     {
         _logger = logger.CreateLogger(serviceName);
         _httpClient = httpClient;
-        _telemetry = new TelemetryClient();
         _configuration = configuration;
         _httpContextAccessor = httpContextAccessor;
         Task.Run(Authorise).Wait();
@@ -308,20 +305,12 @@ public class BaseGateway
         {
             var jsonString = await task.Content.ReadAsStringAsync();
             apiErrorTitle = TryGetApiErrorTitle(jsonString);
-            _telemetry.TrackEvent($"Ui_Calling_API {method} failure",
-                new Dictionary<string, string>
-                {
-                    { "LogId", guid },
-                    { "Response Code", task.StatusCode.ToString() },
-                    { "Address", uri },
-                    { "Request Data", data },
-                    { "Response Data", jsonString }
-                });
+            _logger.LogError("UI API call failed. Method: {Method}, StatusCode: {StatusCode}, LogId: {LogId}",
+                method, task.StatusCode, guid);
         }
         else
         {
-            _telemetry.TrackEvent($"Ui_Calling_API Failure:-{method}",
-                new Dictionary<string, string> { { "LogId", guid }, { "Address", uri } });
+            _logger.LogError("UI API call failed. Method: {Method}, LogId: {LogId}", method, guid);
         }
 
         throw new Exception(!string.IsNullOrWhiteSpace(apiErrorTitle)
@@ -339,19 +328,12 @@ public class BaseGateway
         {
             var jsonString = await task.Content.ReadAsStringAsync();
             apiErrorTitle = TryGetApiErrorTitle(jsonString);
-            _telemetry.TrackEvent($"Ui_Calling_API {method} failure",
-                new Dictionary<string, string>
-                {
-                    { "LogId", guid },
-                    { "Address", uri },
-                    { "Response Code", task.StatusCode.ToString() },
-                    { "Data", jsonString }
-                });
+            _logger.LogError("UI API call failed. Method: {Method}, StatusCode: {StatusCode}, LogId: {LogId}",
+                method, task.StatusCode, guid);
         }
         else
         {
-            _telemetry.TrackEvent($"Ui_Calling_API {method} failure",
-                new Dictionary<string, string> { { "LogId", guid }, { "Address", uri } });
+            _logger.LogError("UI API call failed. Method: {Method}, LogId: {LogId}", method, guid);
         }
 
         throw new Exception(!string.IsNullOrWhiteSpace(apiErrorTitle)

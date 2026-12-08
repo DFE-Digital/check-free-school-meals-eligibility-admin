@@ -5,7 +5,7 @@ Prerequisites
 Before you begin, ensure that you have the following installed:
 
 Git Bash : 
-Node.js (version 12 or higher) : https://nodejs.org/en/download/prebuilt-installer
+Node.js (version 20 or higher) : https://nodejs.org/en/download/prebuilt-installer
 •	npm (version 10 or higher ) - This is downloaded as part of Node.js
 
 Check the Node.js is correctly installed by running the following commands
@@ -23,8 +23,8 @@ Inside a Bash Terminal
 
 CD into the tests folder 
 
-Install Cypress as a development dependency by running the following command in your terminal:
-npm install cypress@13.8.1 --save-dev
+Install the project's dependencies by running the following command in your terminal:
+npm ci
 
 Certain machines may struggle to install Cypress and receive a certificate error. This can be overcome by getting the portal URL for your VPN and adding it to this command: 
 

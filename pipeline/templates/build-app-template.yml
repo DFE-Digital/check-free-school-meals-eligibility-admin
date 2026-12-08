@@ -13,18 +13,17 @@ stages:
           name: Azure Pipelines
           vmImage: 'windows-latest'
         steps:
-          - task: NuGetToolInstaller@1
-
-          - task: NuGetCommand@2
+          - task: UseDotNet@2
             inputs:
-              restoreSolution: '$(solution)'
+              packageType: 'sdk'
+              version: '10.0.x'
 
-          - task: VSBuild@1
+          - task: DotNetCoreCLI@2
+            displayName: 'Build solution'
             inputs:
-              solution: '$(solution)'
-              msbuildArgs: '/p:DeployOnBuild=true /p:WebPublishMethod=Package /p:PackageAsSingleFile=true /p:SkipInvalidConfigurations=true /p:DesktopBuildPackageLocation="$(build.artifactStagingDirectory)\WebApp.zip" /p:DeployIisAppPath="Default Web Site"'
-              platform: '$(buildPlatform)'
-              configuration: '$(buildConfiguration)'
+              command: 'build'
+              projects: '$(solution)'
+              arguments: '--configuration $(buildConfiguration)'
 
           - task: DotNetCoreCLI@2
             displayName: 'Run tests'

@@ -1,10 +1,20 @@
 ﻿const activeIndex = {};
 const resultCache = {};
+const searchStateByChild = {};
+
+function cancelSchoolSearch(index) {
+    const search = searchStateByChild[index];
+    clearTimeout(search.timer);
+    search.controller?.abort();
+    search.version++;
+}
+
 function searchSchool(query, index) {
-    var id = `ChildList[${index}].school.Name`
-    if (query.length >= 3 && query !== null) {
-        // Updated to use new SearchSchools endpoint
-        fetch('/Check/SearchSchools?query=' + encodeURIComponent(query))
+    if (query && query.length >= 3) {
+        const search = searchStateByChild[index];
+        const version = search.version;
+        search.controller = new AbortController();
+        fetch('/Check/SearchSchools?query=' + encodeURIComponent(query), { signal: search.controller.signal })
             .then(response => {
                 if (!response.ok) {
                     throw new Error('Search failed');
@@ -12,6 +22,8 @@ function searchSchool(query, index) {
                 return response.json();
             })
             .then(data => {
+                if (version !== search.version) return;
+
                 const list = document.getElementById(`schoolList${index}`);
                 list.innerHTML = '';
                 resultCache[index] = data;
@@ -40,8 +52,10 @@ function searchSchool(query, index) {
                 openList(index);
             })
             .catch(error => {
+                if (version !== search.version) return;
                 console.error('Error searching schools:', error);
-                document.getElementById(`schoolList${index}`).innerHTML = '<li class="autocomplete__option">Error searching schools</li>';
+                document.getElementById(`schoolList${index}`).innerHTML = '<li class="autocomplete__option" role="status">Error searching schools</li>';
+                openList(index);
             });
     } else {
         document.getElementById(`schoolList${index}`).innerHTML = '';
@@ -49,6 +63,7 @@ function searchSchool(query, index) {
 }
 
 function selectSchool(school, urn, la, postcode, index) {
+    cancelSchoolSearch(index);
     // element_ids
     var schoolName = `ChildList[${index}].School.Name`;
     var schoolURN = `ChildList[${index}].School.URN`;
@@ -67,7 +82,7 @@ function selectSchool(school, urn, la, postcode, index) {
     localStorage.setItem(`schoolPostcode${index}`, postcode);
     localStorage.setItem(`schoolLA${index}`, la);
     // clear options
-    document.getElementById(`schoolList${index}`).innerHTML = '';
+    closeList(index);
 }
 
 function openList(index) {
@@ -88,6 +103,7 @@ function closeList(index) {
     input.removeAttribute('aria-activedescendant');
 
     activeIndex[index] = -1;
+    resultCache[index] = [];
 }
 
 function setActive(index, optionIndex) {
@@ -110,6 +126,11 @@ function setActive(index, optionIndex) {
 
 function handleKeyDown(e, index) {
     const list = document.getElementById(`schoolList${index}`);
+    if (e.key === 'Escape') {
+        cancelSchoolSearch(index);
+        closeList(index);
+        return;
+    }
     if (list.hidden) return;
 
     const options = list.querySelectorAll('[role="option"]');
@@ -139,18 +160,21 @@ function handleKeyDown(e, index) {
             }
             break;
 
-        case 'Escape':
-            closeList(index);
-            break;
     }
 }
 
 // Set up event listeners for all school search inputs
 let schoolSearch = document.getElementsByClassName("school-search");
 for (let i = 0; i < schoolSearch.length; i++) {
+    searchStateByChild[i] = { version: 0 };
 
     schoolSearch[i].addEventListener('input', function () {
-        searchSchool(this.value, i);
+        cancelSchoolSearch(i);
+        closeList(i);
+        const query = this.value;
+        if (query.length >= 3) {
+            searchStateByChild[i].timer = setTimeout(() => searchSchool(query, i), 200);
+        }
     });
 
     schoolSearch[i].addEventListener('keydown', function (e) {
