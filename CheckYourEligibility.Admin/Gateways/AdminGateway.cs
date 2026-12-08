@@ -54,6 +54,11 @@ public class AdminGateway : BaseGateway, IAdminGateway
         }
     }
 
+    public Task<ApplicationSearchResponse> PostApplicationExport(ApplicationRequestSearchData filters)
+    {
+        return ApiDataPostAsynch("application/export", new { Data = filters }, new ApplicationSearchResponse());
+    }
+
     public async Task<ApplicationStatusUpdateResponse> PatchApplicationStatus(string id, ApplicationStatus status, EligibilityTier? tier = null)
     {
         var url = $"{_ApplicationUrl}/{id}";

@@ -268,14 +268,10 @@ public class ApplicationController : BaseController
             var currentSearch =
                 JsonConvert.DeserializeObject<ApplicationRequestSearch>(TempData["SearchCriteria"].ToString());
 
-            // Ensure we get all results for the current search
-            currentSearch.Meta.PageSize = int.MaxValue;
-            currentSearch.Meta.PageNumber = 1;
-
             // Keep TempData available for the redirect if needed
             TempData.Keep("SearchCriteria");
 
-            var response = await _adminGateway.PostApplicationSearch(currentSearch);
+            var response = await _adminGateway.PostApplicationExport(currentSearch.Data!);
 
             if (response?.Data == null || !response.Data.Any())
                 return RedirectToAction("SearchResults", new { PageNumber = 1 });
@@ -562,19 +558,7 @@ public class ApplicationController : BaseController
                     PageNumber = 1,
                     PageSize = pageSize,
                 },
-                Data = new ApplicationRequestSearchData
-                {
-                    LocalAuthority = _Claims.Organisation.Category.Name == DfeSignInRoles.CategoryTypeLA
-                        ? Convert.ToInt32(_Claims.Organisation.EstablishmentNumber)
-                        : null,
-                    MultiAcademyTrust = _Claims.Organisation.Category.Name == DfeSignInRoles.CategoryTypeMAT
-                        ? Convert.ToInt32(_Claims.Organisation.Uid)
-                        : null,
-                    Establishment = _Claims.Organisation.Category.Name == DfeSignInRoles.CategoryTypeSchool
-                        ? Convert.ToInt32(_Claims.Organisation.Urn)
-                        : null,
-                    StatusDescriptions = statusDescriptions
-                }
+                Data = GetStatusSearchFilters(statusDescriptions)
             };
         }
         else
@@ -585,6 +569,23 @@ public class ApplicationController : BaseController
         }
 
         return applicationSearch;
+    }
+
+    private ApplicationRequestSearchData GetStatusSearchFilters(IEnumerable<string> statusDescriptions)
+    {
+        return new ApplicationRequestSearchData
+        {
+            LocalAuthority = _Claims.Organisation.Category.Name == DfeSignInRoles.CategoryTypeLA
+                ? Convert.ToInt32(_Claims.Organisation.EstablishmentNumber)
+                : null,
+            MultiAcademyTrust = _Claims.Organisation.Category.Name == DfeSignInRoles.CategoryTypeMAT
+                ? Convert.ToInt32(_Claims.Organisation.Uid)
+                : null,
+            Establishment = _Claims.Organisation.Category.Name == DfeSignInRoles.CategoryTypeSchool
+                ? Convert.ToInt32(_Claims.Organisation.Urn)
+                : null,
+            StatusDescriptions = statusDescriptions
+        };
     }
 
     [HttpGet]
@@ -628,14 +629,9 @@ public class ApplicationController : BaseController
 
     public async Task<IActionResult> FinalisedApplicationsdownload()
     {
-        var applicationSearch = GetApplicationsForStatuses(
-            new List<string>
-            {
-                ApplicationStatus.Entitled.ToString(),
-                ApplicationStatus.ReviewedEntitled.ToString()
-            },
-            0, int.MaxValue);
-        var resultData = await _adminGateway.PostApplicationSearch(applicationSearch);
+        var filters = GetStatusSearchFilters(
+            [ApplicationStatus.Entitled.ToString(), ApplicationStatus.ReviewedEntitled.ToString()]);
+        var resultData = await _adminGateway.PostApplicationExport(filters);
 
         var fileName = $"finalise-applications-{DateTime.Now.ToString("yyyyMMdd")}.csv";
 
