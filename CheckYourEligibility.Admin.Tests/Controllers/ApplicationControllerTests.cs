@@ -301,18 +301,21 @@ public class ApplicationControllerTests : TestBase
                 PageNumber = 1,
                 PageSize = 10,
             },
-            Data = new ApplicationRequestSearchData()
+            Data = new ApplicationRequestSearchData { Establishment = 12345, Keyword = "smith" }
         };
 
         _sut.TempData["SearchCriteria"] = JsonConvert.SerializeObject(searchCriteria);
 
-        _adminGatewayMock.Setup(s => s.PostApplicationSearch(It.IsAny<ApplicationRequestSearch>()))
+        _adminGatewayMock.Setup(s => s.PostApplicationExport(It.IsAny<ApplicationRequestSearchData>()))
             .ReturnsAsync(response);
 
         // Act
         var result = await _sut.ExportSearchResults();
 
         // Assert
+        _adminGatewayMock.Verify(gateway => gateway.PostApplicationExport(
+            It.Is<ApplicationRequestSearchData>(filters => filters.Establishment == 12345 && filters.Keyword == "smith")),
+            Times.Once);
         result.Should().BeOfType<FileContentResult>();
         var fileResult = result as FileContentResult;
         fileResult.ContentType.Should().Be("text/csv");
@@ -336,7 +339,7 @@ public class ApplicationControllerTests : TestBase
 
         _sut.TempData["SearchCriteria"] = JsonConvert.SerializeObject(searchCriteria);
 
-        _adminGatewayMock.Setup(s => s.PostApplicationSearch(It.IsAny<ApplicationRequestSearch>()))
+        _adminGatewayMock.Setup(s => s.PostApplicationExport(It.IsAny<ApplicationRequestSearchData>()))
             .ReturnsAsync(new ApplicationSearchResponse { Data = new List<ApplicationResponse>() });
 
         // Act
@@ -1007,15 +1010,17 @@ public class ApplicationControllerTests : TestBase
             item.ParentDateOfBirth = "1990-01-01";
         }
 
-        _adminGatewayMock.Setup(s => s.PostApplicationSearch(It.IsAny<ApplicationRequestSearch>()))
+        _adminGatewayMock.Setup(s => s.PostApplicationExport(It.IsAny<ApplicationRequestSearchData>()))
             .ReturnsAsync(response);
-
-        var request = new ApplicationSearch();
 
         //act
         var result = await _sut.FinalisedApplicationsdownload();
 
         //assert
+        _adminGatewayMock.Verify(gateway => gateway.PostApplicationExport(
+            It.Is<ApplicationRequestSearchData>(filters => filters.StatusDescriptions.SequenceEqual(
+                new[] { ApplicationStatus.Entitled.ToString(), ApplicationStatus.ReviewedEntitled.ToString() }))),
+            Times.Once);
         result.Should().BeOfType<FileStreamResult>();
     }
 
