@@ -18,7 +18,7 @@ public static class Extensions
             case CheckEligibilityStatus.notEligible:
                 return "Not eligible";
             case CheckEligibilityStatus.error:
-                return "Error";
+                return IBulkExport.SystemErrorOutcome;
             case CheckEligibilityStatus.deleted:
                 return "Deleted";
             default:

@@ -24,6 +24,8 @@ public class CheckEligibilityItem
     public string? ChildSchoolUrn { get; set; }
     public string? EmailAddress { get; set; }
     public string? Reference { get; set; }
+    public string? EligibilityCheckID { get; set; }
+    public string? ErrorCode { get; set; }
     public int? Order { get; set; }
 }
 

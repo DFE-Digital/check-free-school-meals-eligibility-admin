@@ -14,6 +14,11 @@ public class BulkCheck
 
 public interface IBulkExport
 {
+    const string SystemErrorOutcome = "System error";
+
+    string Outcome { get; }
+    string? ErrorCode { get; }
+    string? CorrelationId { get; }
 }
 
 public class BulkExportBase : IBulkExport
@@ -24,6 +29,8 @@ public class BulkExportBase : IBulkExport
     public string NationalInsuranceNumber { get; set; }
     public string NationalAsylumSeekerServiceNumber { get; set; }
     public string Outcome { get; set; }
+    public string? ErrorCode { get; set; }
+    public string? CorrelationId { get; set; }
     public string? EligibilityEndDate { get; set; }
     public string? Tier { get; set; }
     public string? Reference { get; set; }
