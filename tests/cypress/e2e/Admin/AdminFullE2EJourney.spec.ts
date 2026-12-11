@@ -262,12 +262,24 @@ describe('Full journey of creating an application through school portal through 
             cy.scanPagesForNewValue(ref);
         });
 
+        // First verify validation when no decision is selected
+        cy.contains('.govuk-button', 'Save and continue').click();
+
+        cy.contains('Select a decision').should('be.visible');
+
+        cy.get('.govuk-error-summary')
+            .should('contain.text', 'Select a decision');
+
+        // Now select a decision
         cy.contains('Approve for expanded free school meals')
             .parent()
             .find('input[type="radio"]')
             .check();
 
+        // Continue with approval
         cy.contains('.govuk-button', 'Save and continue').click();
+
+        // Confirmation page
         cy.contains('.govuk-button', 'Approve now').click();
 
         //Search for approved application
