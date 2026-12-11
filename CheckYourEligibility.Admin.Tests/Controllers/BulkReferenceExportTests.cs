@@ -39,7 +39,7 @@ public class BulkReferenceExportTests : TestBase
         [Values(DfeSignInRoles.RoleCodeBasic, DfeSignInRoles.RoleCodeLA,
             DfeSignInRoles.RoleCodeMAT, DfeSignInRoles.RoleCodeSchool)] string roleCode,
         [Values(EligibilityCriteria.standard, EligibilityCriteria.expanded)] EligibilityCriteria criteria,
-        [Values("populated", "blank", "legacy", "empty")] string scenario)
+        [Values("populated", "blank", "legacy", "clean", "empty")] string scenario)
     {
         var enhanced = roleCode != DfeSignInRoles.RoleCodeBasic;
         string?[] references = scenario == "populated"
@@ -47,7 +47,14 @@ public class BulkReferenceExportTests : TestBase
             : [null, "", "   ", ""];
         string?[] emails = ["Parent@Example.COM", null, "", "other@example.com"];
         var statuses = new[] { "eligible", "notEligible", "parentNotFound", "error" };
-        var outcomes = new[] { "Eligible targeted", "Not eligible", "Information does not match records", "Error" };
+        var outcomes = new[] { "Eligible targeted", "Not eligible", "Information does not match records", "System error" };
+        var hasError = scenario != "clean" && scenario != "empty";
+        if (!hasError)
+        {
+            statuses[3] = statuses[0];
+            outcomes[3] = outcomes[0];
+        }
+        const string correlationId = "000a2732-f100-4346-99e3-768a29378ee6";
         var data = new JArray();
         if (scenario != "empty")
         {
@@ -73,6 +80,10 @@ public class BulkReferenceExportTests : TestBase
                 };
                 if (scenario != "legacy")
                     item["Reference"] = references[i] == null ? JValue.CreateNull() : new JValue(references[i]);
+                if (i == 0 || (i == 3 && scenario is "populated" or "blank"))
+                    item["ErrorCode"] = "STE20";
+                if (i != 3 || scenario is "populated" or "legacy")
+                    item["EligibilityCheckID"] = correlationId;
                 data.Add(item);
             }
         }
@@ -137,7 +148,7 @@ public class BulkReferenceExportTests : TestBase
         var headers = (enhanced ? EnhancedHeaders : BasicHeaders).Split(',').ToList();
         if (criteria == EligibilityCriteria.expanded) headers.Add(EligibilityEndDateHeader);
         headers.Add(ReferenceHeader);
-        csv.HeaderRecord.Should().Equal(headers);
+        csv.HeaderRecord.Should().Equal(hasError ? [..headers, "Error code", "Correlation ID"] : headers);
         var rows = new List<string[]>();
         while (csv.Read()) rows.Add(csv.Parser.Record!.ToArray());
         rows.Should().HaveCount(4);
@@ -153,6 +164,11 @@ public class BulkReferenceExportTests : TestBase
                 expected.Insert(3, "123456789");
             if (criteria == EligibilityCriteria.expanded) expected.Insert(enhanced ? 11 : 5, "2027-07-31");
             expected.Add(scenario == "legacy" ? "" : references[i]?.Trim() ?? "");
+            if (hasError)
+            {
+                expected.Add(i == 3 && scenario is "populated" or "blank" ? "STE20" : "");
+                expected.Add(i == 3 && scenario is "populated" or "legacy" ? correlationId : "");
+            }
             rows[i].Should().Equal(expected);
         }
     }
