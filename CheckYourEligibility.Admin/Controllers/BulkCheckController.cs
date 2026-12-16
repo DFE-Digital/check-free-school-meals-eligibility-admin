@@ -12,7 +12,7 @@ using CheckYourEligibility.Admin.Usecases;
 using CheckYourEligibility.Admin.ViewModels;
 using CsvHelper;
 using Microsoft.AspNetCore.Mvc;
-using System.Collections;
+using CsvHelper.Configuration;
 using System.Globalization;
 using System.Text;
 using static CheckYourEligibility.Admin.Domain.Constants.DfeSignInRoles;
@@ -422,7 +422,6 @@ public class BulkCheckController : BaseController
     {
         try
         {
-            var results = Enumerable.Empty<IBulkExport>();
             bool isEnhanced = _Claims.Roles[0].Code == DfeSignInRoles.RoleCodeBasic ? false : true;
             var fsmPolicy = await GetFreeSchoolMealsPolicy();
 
@@ -431,11 +430,12 @@ public class BulkCheckController : BaseController
                 return RedirectToAction("Bulk_Check_History");
             }
 
-            results = isEnhanced
-            ? await _checkGateway.LoadBulkCheckResults<BulkExport>(bulkCheckId)
-            : await _checkGateway.LoadBulkCheckResults<BulkExportBase>(bulkCheckId);
+            var results = isEnhanced
+                ? await _checkGateway.LoadBulkCheckResults<BulkExport>(bulkCheckId)
+                : await _checkGateway.LoadBulkCheckResults<BulkExportBase>(bulkCheckId);
+            var rows = results?.ToList();
 
-            if (results == null || !results.Any())
+            if (rows == null || rows.Count == 0)
             {
                 TempData["ErrorMessage"] = "No results found for this bulk check.";
                 return RedirectToAction("Bulk_Check_History");
@@ -448,7 +448,7 @@ public class BulkCheckController : BaseController
                 new UTF8Encoding(encoderShouldEmitUTF8Identifier: true)))
             using (var csv = new CsvWriter(writer, CultureInfo.InvariantCulture))
             {
-                WriteBulkExportRecords(csv, results, isEnhanced, fsmPolicy.EligibilityCriteria);
+                WriteBulkExportRecords(csv, rows, isEnhanced, fsmPolicy.EligibilityCriteria);
             }
             var fileName = $"fsm-outcomes-{DateTime.UtcNow:yyyyMMddHHmmss}.csv";
             return File(memoryStream.ToArray(), "text/csv", fileName);
@@ -494,27 +494,31 @@ public class BulkCheckController : BaseController
         }
     }
 
-    private void WriteBulkExportRecords(CsvWriter csv, IEnumerable results, bool isEnhanced, EligibilityCriteria eligibilityCriteria)
+    private void WriteBulkExportRecords(CsvWriter csv, IReadOnlyList<BulkExportBase> rows, bool isEnhanced, EligibilityCriteria eligibilityCriteria)
     {
-        // Select correct map
-        var mapType = GetCsvMapType(isEnhanced, eligibilityCriteria);
-
-        csv.Context.RegisterClassMap(mapType);
-        csv.WriteRecords(results);
+        var map = GetCsvMap(isEnhanced, eligibilityCriteria);
+        if (rows.Any(row => row.Outcome == IBulkExport.SystemErrorOutcome))
+        {
+            var type = map.ClassType;
+            map.Map(type, type.GetProperty(nameof(BulkExportBase.ErrorCode))!).Name("Error code");
+            map.Map(type, type.GetProperty(nameof(BulkExportBase.CorrelationId))!).Name("Correlation ID");
+        }
+        csv.Context.RegisterClassMap(map);
+        csv.WriteRecords((System.Collections.IEnumerable)rows);
     }
 
-    private Type GetCsvMapType(bool isEnhanced, EligibilityCriteria eligibilityCriteria)
+    private ClassMap GetCsvMap(bool isEnhanced, EligibilityCriteria eligibilityCriteria)
     {
         if (isEnhanced)
         {
             return eligibilityCriteria == EligibilityCriteria.expanded
-                ? typeof(BulkExportExpandedCsvMap)
-                : typeof(BulkExportCsvMap);
+                ? new BulkExportExpandedCsvMap()
+                : new BulkExportCsvMap();
         }
 
         return eligibilityCriteria == EligibilityCriteria.expanded
-            ? typeof(BulkExportBaseExpandedCsvMap)
-            : typeof(BulkExportBaseCsvMap);
+            ? new BulkExportBaseExpandedCsvMap()
+            : new BulkExportBaseCsvMap();
     }
 
     private void RecordSuccessfulBulkUploadAttempt()
