@@ -6,6 +6,7 @@ using CheckYourEligibility.Admin.Infrastructure;
 using CheckYourEligibility.Admin.Mappings;
 using CheckYourEligibility.Admin.Usecases;
 using CheckYourEligibility.Admin.UseCases;
+using Microsoft.Extensions.Options;
 using Microsoft.FeatureManagement;
 using System.Globalization;
 
@@ -45,7 +46,11 @@ builder.Services.AddAutoMapper(cfg =>
 
 // Add services to the container.
 builder.Services.AddServices(builder.Configuration);
-builder.Services.AddSession();
+builder.Services.AddSession(options =>
+{
+    options.Cookie.HttpOnly = true;
+    options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+});
 builder.Services.AddMemoryCache(); // ELIG-2661B: cache school menu decisions per LA
 
 builder.Services.AddScoped<IAddChildUseCase, AddChildUseCase>();
@@ -71,7 +76,7 @@ builder.Services.AddScoped<IDownloadEvidenceFileUseCase, DownloadEvidenceFileUse
 builder.Services.AddScoped<IDeleteEvidenceFileUseCase, DeleteEvidenceFileUseCase>();
 builder.Services.AddScoped<IGenerateEligibilityCheckReportUseCase, GenerateEligibilityCheckReportUseCase>();
 builder.Services.AddScoped<IDeleteEligibilityCheckReportUseCase, DeleteEligibilityCheckReportUseCase>();
-builder.Services.AddSession();
+
 
 var dfeSignInConfiguration = new DfeSignInConfiguration();
 builder.Configuration.GetSection("DfeSignIn").Bind(dfeSignInConfiguration);
