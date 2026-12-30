@@ -1,52 +1,74 @@
 function checkStatus() {
-    let content = document.getElementById("content");
-    let url = content.getAttribute("data-url");
+    const currentContent = document.getElementById("content");
+    const url = currentContent?.getAttribute("data-url");
 
-    // Post back the check reference/parent details embedded in this page (rather than relying on
-    // TempData/Session, which are shared across all tabs of the browser). See ELIG-3594.
-    let responseJson = document.getElementById("loader-response")?.value ?? "";
-    let parentGuardianJson = document.getElementById("loader-parent")?.value ?? "";
-    let body = new URLSearchParams();
+    if (!currentContent || !url) {
+        clearInterval(loaderTimer);
+        return;
+    }
+
+    // Preserve FSM-Admin's tab-specific POST data
+    const responseJson = document.getElementById("loader-response")?.value ?? "";
+    const parentGuardianJson = document.getElementById("loader-parent")?.value ?? "";
+
+    const body = new URLSearchParams();
     body.append("responseJson", responseJson);
     body.append("parentGuardianJson", parentGuardianJson);
 
     fetch(url, {
         method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        headers: {
+            "Content-Type": "application/x-www-form-urlencoded"
+        },
         body: body.toString()
     })
         .then(response => {
-            // Only follow this if the server itself redirected the poll somewhere else. Normalise
-            // "url" (relative) to an absolute URL first - response.url is always absolute, so
-            // comparing them directly would always mismatch and force a reload on every poll.
-            var absoluteUrl = new URL(url, window.location.href).href;
+            // Handle server redirects
+            const absoluteUrl = new URL(url, window.location.href).href;
+
             if (response.url && response.url !== absoluteUrl) {
                 clearInterval(loaderTimer);
                 window.location.href = response.url;
+                return null;
+            }
+
+            return response.text();
+        })
+        .then(html => {
+            if (html === null) {
                 return;
             }
-            return response.text().then(html => {
-                // Parse the fetched HTML and extract the #content section
-                var parser = new DOMParser();
-                var doc = parser.parseFromString(html, 'text/html');
-                var newContent = doc.getElementById("content");
 
-                // Only update the content if the data-type has changed
-                if (newContent.getAttribute("data-type") !== document.getElementById("content").getAttribute("data-type")) {
-                    document.getElementById("content").innerHTML = newContent.innerHTML;
-                    document.getElementById("content").setAttribute("data-type", newContent.getAttribute("data-type"));
-                    clearInterval(loaderTimer);
+            const parser = new DOMParser();
+            const doc = parser.parseFromString(html, "text/html");
+            const newContent = doc.getElementById("content");
+            const currentContainer = currentContent.parentElement;
+            const newContainer = newContent?.parentElement;
 
-                    // Re-attach print handler
-                    const printLink = document.getElementById("print-link");
-                    if (printLink) {
-                        printLink.addEventListener("click", (e) => { e.preventDefault(); window.print(); });
-                    }
+            if (!newContent || !currentContainer || !newContainer) {
+                return;
+            }
+
+            if (newContent.getAttribute("data-type") !== currentContent.getAttribute("data-type")) {
+                currentContainer.innerHTML = newContainer.innerHTML;
+                document.title = doc.title;
+
+                // Re-attach print handler
+                const printLink = document.getElementById("print-link");
+                if (printLink) {
+                    printLink.addEventListener("click", (e) => {
+                        e.preventDefault();
+                        window.print();
+                    });
                 }
-            });
+
+                if (!newContent.getAttribute("data-url")) {
+                    clearInterval(loaderTimer);
+                }
+            }
         })
         .catch(error => {
-            console.error('Error fetching status:', error);
+            console.error("Error fetching status:", error);
         });
 }
 

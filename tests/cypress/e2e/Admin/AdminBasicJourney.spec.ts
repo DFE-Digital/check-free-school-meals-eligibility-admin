@@ -28,6 +28,7 @@ describe('BasicLAHappyPath', () => {
 
         //eligible outcome
         cy.get('h2.govuk-notification-banner__title', { timeout: 80000 }).should('include.text', 'Children eligible');
+        cy.get('.govuk-notification-banner__title').should('include.text', 'Children eligible');
         cy.contains('a.govuk-link', 'Do another check');
     });
 
@@ -49,6 +50,7 @@ describe('BasicLAHappyPath', () => {
         cy.contains('button', 'Run check').click();
 
         cy.get('h2.govuk-notification-banner__title', { timeout: 80000 }).should('be.visible');
+        cy.get('.govuk-notification-banner__title').should('include.text', 'Children eligible');
     });
     
     it('Will show updated guidance when a basic user check is not eligible', () => {
