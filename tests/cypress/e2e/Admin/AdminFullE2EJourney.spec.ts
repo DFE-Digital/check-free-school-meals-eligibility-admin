@@ -10,11 +10,11 @@ describe('Full journey of creating an application through school portal through 
         6,
         () => Cypress._.sample('abcdefghijklmnopqrstuvwxyz')
     ).join('');
-    
+
     const accentedChildFirstName = `Dénis${uniqueSuffix}`;
     const unaccentedChildFirstName = `Denis${uniqueSuffix}`;
 
-    it('Will allow a school user to create an application that may not be eligible and send it for appeal', () => {       
+    it('Will allow a school user to create an application that may not be eligible and send it for appeal', () => {
 
         cy.checkSession('school');
         cy.visit((Cypress.config().baseUrl ?? "") + "/home");
@@ -38,6 +38,7 @@ describe('Full journey of creating an application through school portal through 
 
         //Not eligible outcome
         cy.get('p.govuk-notification-banner__heading', { timeout: 80000 }).should('include.text', 'The children of this parent or guardian are not eligible');
+        cy.get('.govuk-notification-banner__title').should('include.text', 'Not eligible at time of check');
         cy.contains('button.govuk-button', 'Appeal now').click();
 
         //Enter child details
@@ -93,7 +94,7 @@ describe('Full journey of creating an application through school portal through 
         cy.get('@referenceNumber').then((ref) => {
             cy.log(`Reference number is: ${ref}`);
         });
-        
+
         cy.get('a.signOut').click();
         cy.wait(1000);
 
@@ -163,8 +164,8 @@ describe('Full journey of creating an application through school portal through 
         });
     });
 
-    it('Will find an application when searching using an unaccented child first name', () => {     
-        
+    it('Will find an application when searching using an unaccented child first name', () => {
+
         cy.checkSession('school');
         cy.visit((Cypress.config().baseUrl ?? "") + "/home");
         cy.wait(1);
@@ -187,6 +188,7 @@ describe('Full journey of creating an application through school portal through 
 
         //Not eligible outcome
         cy.get('p.govuk-notification-banner__heading', { timeout: 80000 }).should('include.text', 'The children of this parent or guardian are not eligible');
+        cy.get('.govuk-notification-banner__title').should('include.text', 'Not eligible at time of check');
         cy.contains('button.govuk-button', 'Appeal now').click();
 
         //Enter child details
@@ -198,7 +200,7 @@ describe('Full journey of creating an application through school portal through 
 
         cy.get('[id="ChildList[0].DateOfBirth.Day"]').type(childDob.day);
         cy.get('[id="ChildList[0].DateOfBirth.Month"]').type(childDob.month);
-        cy.get('[id="ChildList[0].DateOfBirth.Year"]').type(childDob.year);        
+        cy.get('[id="ChildList[0].DateOfBirth.Year"]').type(childDob.year);
 
         cy.contains('button', 'Add another child').click();
         cy.contains('button', 'Remove').click();
@@ -230,7 +232,7 @@ describe('Full journey of creating an application through school portal through 
         cy.contains('button', 'Save details').click();
 
         //Appeals Registered confirmation page
-        cy.url().should('include', '/Check/AppealsRegistered');        
+        cy.url().should('include', '/Check/AppealsRegistered');
 
         cy.get('.govuk-table tbody tr')
             .first()
@@ -244,7 +246,7 @@ describe('Full journey of creating an application through school portal through 
         cy.get('@referenceNumber').then((ref) => {
             cy.log(`Reference number is: ${ref}`);
         });
-        
+
         cy.get('a.signOut').click();
         cy.wait(1000);
 
@@ -292,10 +294,10 @@ describe('Full journey of creating an application through school portal through 
         cy.contains('button.govuk-button', 'Apply filters').click();
 
         cy.url().should('include', 'Application/SearchResults');
-        
+
         cy.get<string>('@referenceNumber').then((ref) => {
             cy.scanPagesForValue(ref);
-        
+
             cy.url().should('include', 'Application');
             cy.get('body').should('contain.text', ref);
             cy.get('body').should('contain.text', 'Reviewed entitled');
@@ -343,6 +345,7 @@ describe('Full journey of creating an application through school portal through 
 
         //Eligible outcome page
         cy.get('.govuk-notification-banner__heading', { timeout: 80000 }).should('include.text', 'are eligible for free school meals.');
+        cy.get('.govuk-notification-banner__title').should('include.text', 'Children eligible');
         cy.contains('button.govuk-button', "Continue to add child details").click();
 
         //Enter child details
@@ -370,7 +373,7 @@ describe('Full journey of creating an application through school portal through 
                     .replace(/\u00A0/g, ' ')
                     .replace(/\s+/g, ' ')
                     .trim();
-                    expect(clean).to.eq('NN123456C');
+                expect(clean).to.eq('NN123456C');
             });
         cy.CheckValuesInSummaryCard('Parent or guardian details', 'Email address', parentEmailAddress);
         cy.CheckValuesInSummaryCard('Child 1 details', "Name", childFirstName + " " + childLastName);
@@ -378,7 +381,7 @@ describe('Full journey of creating an application through school portal through 
 
         //Applications Registered confirmation page
         cy.url().should('include', '/Check/ApplicationsRegistered');
-    });  
+    });
 
     it('Will prevent a child aged 19 at the beginning of the academic year from continuing', () => {
 
@@ -386,50 +389,51 @@ describe('Full journey of creating an application through school portal through 
         cy.visit((Cypress.config().baseUrl ?? "") + "/home");
         cy.wait(1);
         cy.get('.govuk-caption-l').should('include.text', 'The Telford Park School');
-    
+
         // Add parent details
         cy.contains('Run a check for one parent or guardian').click();
         cy.get('#consent').check();
         cy.get('#submitButton').click();
-    
+
         cy.url().should('include', '/Check/Enter_Details');
-    
+
         cy.get('#FirstName').type(parentFirstName);
         cy.get('#LastName').type(parentLastName);
         cy.get('#EmailAddress').type(parentEmailAddress);
-    
+
         cy.get('[id="DateOfBirth.Day"]').type('01');
         cy.get('[id="DateOfBirth.Month"]').type('01');
         cy.get('[id="DateOfBirth.Year"]').type('1990');
-    
+
         cy.get('#identifierType-nino').check();
         cy.get('#NationalInsuranceNumber').type("nn123456c");
-    
+
         cy.contains('button', 'Run check').click();
-    
+
         // Eligible outcome page
         cy.get('.govuk-notification-banner__heading', { timeout: 80000 })
             .should('include.text', 'are eligible for free school meals.');
-    
+        cy.get('.govuk-notification-banner__title').should('include.text', 'Children eligible');
+
         cy.contains('button.govuk-button', "Continue to add child details").click();
-    
+
         // Enter child details
         cy.url().should('include', '/Enter_Child_Details');
-    
+
         cy.get('[id="ChildList[0].FirstName"]').type(childFirstName);
         cy.get('[id="ChildList[0].LastName"]').type(childLastName);
-    
+
         // Exactly 19 at academic year start - should fail
         const childDob = getInvalidChildDob();
 
         cy.get('[id="ChildList[0].DateOfBirth.Day"]').type(childDob.day);
         cy.get('[id="ChildList[0].DateOfBirth.Month"]').type(childDob.month);
         cy.get('[id="ChildList[0].DateOfBirth.Year"]').type(childDob.year);
-    
+
         cy.contains('button', 'Save and continue').click();
-    
+
         cy.url().should('include', '/Enter_Child_Details');
-    
+
         cy.contains(
             'Child 1 must be under the age of 19 at the beginning of the academic year to be eligible'
         ).should('exist');

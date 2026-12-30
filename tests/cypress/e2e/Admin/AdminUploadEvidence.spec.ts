@@ -32,6 +32,7 @@ describe('Full journey of creating an application through school portal through 
         cy.contains('button', 'Run check').click();
 
         cy.get('p.govuk-notification-banner__heading', { timeout: 80000 }).should('include.text', 'The children of this parent or guardian are not eligible');
+        cy.get('.govuk-notification-banner__title').should('include.text', 'Not eligible at time of check');
         cy.contains('button.govuk-button', 'Appeal now').click();
 
         cy.url().should('include', '/Enter_Child_Details');
@@ -99,6 +100,7 @@ describe('Full journey of creating an application through school portal through 
         cy.contains('button', 'Run check').click();
 
         cy.get('p.govuk-notification-banner__heading', { timeout: 80000 }).should('include.text', 'The children of this parent or guardian are not eligible');
+        cy.get('.govuk-notification-banner__title').should('include.text', 'Not eligible at time of check');
         cy.contains('button.govuk-button', 'Appeal now').click();
 
         cy.url().should('include', '/Enter_Child_Details');
